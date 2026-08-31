@@ -46,6 +46,31 @@ test('rehype-minify-javascript-script', async function (t) {
     )
   })
 
+  await t.test('should minify `type=module` scripts', async function () {
+    assert.deepEqual(
+      rehype()
+        .use(min)
+        .runSync(
+          h(undefined, [
+            h('p'),
+            h(
+              'script',
+              {type: 'module'},
+              'var name = "World";\nconsole.log("Hello, " + name + "!");'
+            )
+          ])
+        ),
+      h(undefined, [
+        h('p'),
+        h(
+          'script',
+          {type: 'module'},
+          'var name="World";console.log("Hello, "+name+"!")'
+        )
+      ])
+    )
+  })
+
   await t.test('should ignore non-js (`type`)', async function () {
     assert.deepEqual(
       rehype()
@@ -58,6 +83,30 @@ test('rehype-minify-javascript-script', async function (t) {
       h(undefined, [h('script', {type: 'fooscript'}, 'var name = "World";')])
     )
   })
+
+  await t.test(
+    'should ignore non-js (`type=foobar`, `json`, `importmap`)',
+    async function () {
+      assert.deepEqual(
+        rehype()
+          .use(min)
+          .runSync(
+            h(undefined, [
+              h('script', {type: 'foobar'}, 'var name = "World";'),
+              h('script', {type: 'json'}, 'var name = "World";'),
+              h('script', {type: 'importmap'}, 'var name = "World";'),
+              h('script', {type: true}, 'var name = "World";')
+            ])
+          ),
+        h(undefined, [
+          h('script', {type: 'foobar'}, 'var name = "World";'),
+          h('script', {type: 'json'}, 'var name = "World";'),
+          h('script', {type: 'importmap'}, 'var name = "World";'),
+          h('script', {type: true}, 'var name = "World";')
+        ])
+      )
+    }
+  )
 
   await t.test('should ignore non-js (`language`)', async function () {
     assert.deepEqual(

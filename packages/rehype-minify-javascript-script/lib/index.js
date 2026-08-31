@@ -1,5 +1,5 @@
 /**
- * @import {Root} from 'hast'
+ * @import {Element, Root} from 'hast'
  */
 
 import {fromString} from 'hast-util-from-string'
@@ -23,7 +23,7 @@ export default function rehypeMinifyJavaScriptScript() {
    */
   return function (tree) {
     visit(tree, 'element', function (node) {
-      if (isJavaScript(node) && !node.properties.src) {
+      if (isMinifiableJavaScript(node) && !node.properties.src) {
         try {
           let value = Uglify.minify(toString(node)).code
 
@@ -37,4 +37,39 @@ export default function rehypeMinifyJavaScriptScript() {
       }
     })
   }
+}
+
+/**
+ * Classic JS plus `type=module`.
+ *
+ * `hast-util-is-javascript` does not treat `module` as JS, so concat and
+ * `type` stripping keep module scripts intact.
+ *
+ * @param {Element} node
+ *   Element.
+ * @returns {boolean}
+ *   Whether `node` is a minifiable JS script.
+ */
+function isMinifiableJavaScript(node) {
+  return isJavaScript(node) || isJavaScriptModule(node)
+}
+
+/**
+ * @param {Element} node
+ *   Element.
+ * @returns {boolean}
+ *   Whether `node` is a `type=module` script.
+ */
+function isJavaScriptModule(node) {
+  if (node.tagName !== 'script') {
+    return false
+  }
+
+  const type = node.properties.type
+
+  if (typeof type !== 'string') {
+    return false
+  }
+
+  return type.trim().toLowerCase() === 'module'
 }
